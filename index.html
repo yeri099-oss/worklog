@@ -461,7 +461,24 @@
   .bd-row .bd-acts button:hover{ background:var(--rule); color:var(--ink); }
   .bd-row.today{ background:#FFF8DC; }
   .bd-empty{ padding:10px; font-size:12px; color:#B7BDC4; text-align:center; }
-  .bd-add-row{ display:grid; grid-template-columns:auto 90px 90px 1fr 1fr; gap:8px; align-items:center; }
+  .bd-add-row{ display:grid; grid-template-columns:auto 170px 1fr 1fr; gap:8px; align-items:center; }
+  .bd-date-wrap{ position:relative; }
+  .bd-date-btn{ width:100%; padding:9px 10px; font-size:14px; border:1px solid var(--rule-strong); border-radius:8px; font-family:inherit; background:#fff; cursor:pointer; text-align:left; color:var(--ink); box-sizing:border-box; }
+  .bd-date-btn.empty{ color:var(--ink-soft); }
+  .bd-date-btn:hover{ border-color:var(--seal); }
+  .bd-picker{ display:none; position:absolute; z-index:160; top:calc(100% + 6px); left:0; width:300px; background:#fff; border:1px solid var(--rule-strong); border-radius:12px; box-shadow:0 8px 28px rgba(31,35,40,.18); overflow:hidden; }
+  .bd-picker.open{ display:block; }
+  .bd-pk-head{ display:flex; align-items:center; justify-content:space-between; background:#1D7FC4; color:#fff; padding:10px 12px; }
+  .bd-pk-head b{ font-size:19px; font-weight:800; }
+  .bd-pk-head button{ border:none; background:none; color:#fff; font-size:18px; cursor:pointer; padding:2px 8px; font-family:inherit; }
+  .bd-pk-grid{ display:grid; grid-template-columns:repeat(7,1fr); gap:4px; padding:10px; }
+  .bd-pk-dow{ text-align:center; font-size:12px; color:var(--ink-soft); padding:2px 0 4px; }
+  .bd-pk-day{ border:none; border-radius:6px; background:#E4E9FB; color:var(--ink); font-size:14px; padding:7px 0; cursor:pointer; font-family:inherit; }
+  .bd-pk-day:hover{ background:#C9D4F7; }
+  .bd-pk-day.sun{ color:#DC2626; }
+  .bd-pk-day.sel{ background:#4F7BEF; color:#fff; font-weight:700; }
+  .bd-pk-day.has{ box-shadow:inset 0 -3px 0 #F2B705; }
+  .bd-pk-foot{ font-size:11.5px; color:var(--ink-soft); padding:0 12px 10px; }
   .bd-lunar{ display:flex; align-items:center; gap:5px; font-size:13.5px; color:var(--ink); white-space:nowrap; cursor:pointer; padding:0 2px; }
   .bd-lunar input{ width:auto !important; margin:0; }
   .bd-add-row select, .bd-add-row input{ width:100%; padding:9px 10px; font-size:14px; border:1px solid var(--rule-strong); border-radius:8px; font-family:inherit; background:#fff; box-sizing:border-box; }
@@ -469,7 +486,7 @@
   .bd-bulk summary{ font-size:12.5px; color:var(--seal); cursor:pointer; font-weight:600; }
   .bd-bulk textarea{ width:100%; min-height:110px; margin-top:8px; padding:9px 10px; font-size:13.5px; border:1px solid var(--rule-strong); border-radius:8px; font-family:inherit; box-sizing:border-box; resize:vertical; }
   @media (max-width: 760px){ .bd-grid{ grid-template-columns:repeat(2,1fr); } }
-  @media (max-width: 480px){ .bd-grid{ grid-template-columns:1fr; } .bd-add-row{ grid-template-columns:1fr 1fr; } .bd-lunar{ grid-column:1 / -1; } }
+  @media (max-width: 480px){ .bd-grid{ grid-template-columns:1fr; } .bd-add-row{ grid-template-columns:1fr 1fr; } .bd-lunar{ grid-column:1 / -1; } .bd-picker{ position:fixed; left:16px; right:16px; top:20%; width:auto; } }
   /* ===== 할일(To-do) ===== */
   .todo-row{ display:flex; align-items:center; gap:10px; padding:10px 12px; background:#fff; border:1px solid var(--rule); border-radius:10px; margin-bottom:7px; }
   .todo-check{ width:22px; height:22px; border-radius:50%; border:1.5px solid var(--rule-strong); flex-shrink:0; cursor:pointer; background:#fff; }
@@ -782,7 +799,7 @@
       <h1>업무일지</h1>
     </div>
     <div class="user-bar">
-      <span style="font-size:11px;color:#999">v028</span>
+      <span style="font-size:11px;color:#999">v029</span>
       <span id="userIdLabel"></span>
       <span class="role-tag" id="userRoleLabel"></span>
       <span class="sync-dot off" id="syncDot"><i></i><span id="syncText">연결중</span></span>
@@ -986,8 +1003,11 @@
     <div class="add-card">
       <div class="bd-add-row">
         <label class="bd-lunar"><input type="checkbox" id="bdLunarInput"> 음력</label>
-        <select id="bdMonthInput" aria-label="월"></select>
-        <select id="bdDayInput" aria-label="일"></select>
+        <div class="bd-date-wrap">
+          <input type="hidden" id="bdMonthInput"><input type="hidden" id="bdDayInput">
+          <button type="button" class="bd-date-btn empty" id="bdDateBtn">📅 날짜 선택</button>
+          <div class="bd-picker" id="bdPicker"></div>
+        </div>
         <input type="text" id="bdNameInput" placeholder="이름" maxlength="30">
         <input type="text" id="bdMemoInput" placeholder="메모 (선택)" maxlength="40">
       </div>
@@ -3238,23 +3258,71 @@ async function saveBirthdays(list){
     return true;
   }catch(err){ alert('생일 저장 실패: ' + err.message); return false; }
 }
-function initBirthdayInputs(){
-  const mSel = document.getElementById('bdMonthInput');
-  const dSel = document.getElementById('bdDayInput');
-  const lunarEl = document.getElementById('bdLunarInput');
-  if(!mSel || mSel.options.length) return;
-  mSel.innerHTML = Array.from({length:12}, (_,i)=>`<option value="${i+1}">${i+1}월</option>`).join('');
-  const fillDays = ()=>{
-    const keep = Number(dSel.value) || 1;
-    const max = bdDaysIn(Number(mSel.value), lunarEl.checked);
-    dSel.innerHTML = Array.from({length:max}, (_,i)=>`<option value="${i+1}">${i+1}일</option>`).join('');
-    dSel.value = String(Math.min(keep, max));
-  };
-  mSel.onchange = fillDays;
-  lunarEl.onchange = fillDays;
-  mSel.value = String(new Date().getMonth()+1);
-  fillDays();
+let bdPickM = new Date().getMonth()+1;
+function initBirthdayInputs(){ /* 날짜는 달력 팝업(bdPicker)으로 고름 */ }
+function bdSetDate(m, d){
+  document.getElementById('bdMonthInput').value = m ? String(m) : '';
+  document.getElementById('bdDayInput').value = d ? String(d) : '';
+  const btn = document.getElementById('bdDateBtn');
+  const lunar = document.getElementById('bdLunarInput').checked;
+  btn.textContent = (m && d) ? `📅 ${lunar?'음력 ':''}${m}월 ${d}일` : '📅 날짜 선택';
+  btn.classList.toggle('empty', !(m && d));
 }
+function bdRenderPicker(){
+  const pk = document.getElementById('bdPicker');
+  const lunar = document.getElementById('bdLunarInput').checked;
+  const m = bdPickM;
+  const selM = Number(document.getElementById('bdMonthInput').value), selD = Number(document.getElementById('bdDayInput').value);
+  const taken = new Set(allBirthdays().filter(b=>!!b.lunar===lunar && Number(b.m)===m).map(b=>Number(b.d)));
+  let cells = '';
+  if(lunar){
+    // 음력은 요일이 해마다 달라서 1~30일만 보여 줌
+    for(let d=1; d<=30; d++) cells += `<button type="button" class="bd-pk-day ${selM===m&&selD===d?'sel':''} ${taken.has(d)?'has':''}" data-d="${d}">${d}</button>`;
+  } else {
+    const y = bdYear;
+    cells = ['월','화','수','목','금','토','일'].map(w=>`<div class="bd-pk-dow">${w}</div>`).join('');
+    const firstDow = (new Date(y, m-1, 1).getDay() + 6) % 7; // 월요일 시작
+    const last = (m===2) ? 29 : new Date(y, m, 0).getDate(); // 2월은 29일까지 고를 수 있게
+    for(let i=0;i<firstDow;i++) cells += '<div></div>';
+    for(let d=1; d<=last; d++){
+      const sun = new Date(y, m-1, d).getDay()===0;
+      cells += `<button type="button" class="bd-pk-day ${sun?'sun':''} ${selM===m&&selD===d?'sel':''} ${taken.has(d)?'has':''}" data-d="${d}">${d}</button>`;
+    }
+  }
+  pk.innerHTML = `<div class="bd-pk-head"><button type="button" data-nav="-1" aria-label="이전 달">◀</button><b>${lunar?'음력 ':''}${m}월</b><button type="button" data-nav="1" aria-label="다음 달">▶</button></div>
+    <div class="bd-pk-grid">${cells}</div>
+    <div class="bd-pk-foot">${lunar?'음력 날짜를 골라주세요':'생일 날짜를 골라주세요'}. 노란 줄은 이미 생일이 있는 날이에요</div>`;
+}
+function bdOpenPicker(){
+  const selM = Number(document.getElementById('bdMonthInput').value);
+  if(selM) bdPickM = selM;
+  bdRenderPicker();
+  document.getElementById('bdPicker').classList.add('open');
+}
+function bdClosePicker(){ document.getElementById('bdPicker').classList.remove('open'); }
+document.getElementById('bdDateBtn').onclick = (e)=>{
+  e.stopPropagation();
+  const pk = document.getElementById('bdPicker');
+  if(pk.classList.contains('open')) bdClosePicker(); else bdOpenPicker();
+};
+document.getElementById('bdPicker').addEventListener('click', (e)=>{
+  e.stopPropagation();
+  const nav = e.target.closest('[data-nav]');
+  if(nav){ bdPickM += Number(nav.dataset.nav); if(bdPickM<1) bdPickM=12; if(bdPickM>12) bdPickM=1; bdRenderPicker(); return; }
+  const day = e.target.closest('.bd-pk-day');
+  if(day){ bdSetDate(bdPickM, Number(day.dataset.d)); bdClosePicker(); document.getElementById('bdNameInput').focus(); }
+});
+document.addEventListener('click', (e)=>{
+  const pk = document.getElementById('bdPicker');
+  if(pk && pk.classList.contains('open') && !e.target.closest('.bd-date-wrap')) bdClosePicker();
+});
+document.addEventListener('keydown', (e)=>{ if(e.key==='Escape') bdClosePicker(); });
+document.getElementById('bdLunarInput').addEventListener('change', ()=>{
+  const m = Number(document.getElementById('bdMonthInput').value), d = Number(document.getElementById('bdDayInput').value);
+  const lunar = document.getElementById('bdLunarInput').checked;
+  if(m && d) bdSetDate(m, Math.min(d, bdDaysIn(m, lunar)));
+  if(document.getElementById('bdPicker').classList.contains('open')) bdRenderPicker();
+});
 function renderBirthdays(){
   const grid = document.getElementById('bdGrid');
   if(!grid || !currentUser) return;
@@ -3296,13 +3364,14 @@ document.getElementById('bdAddBtn').onclick = async ()=>{
   const memoEl = document.getElementById('bdMemoInput');
   const name = nameEl.value.trim();
   const memo = memoEl.value.trim();
+  if(!m || !d){ bdOpenPicker(); return; }
   if(!name){ alert('이름을 입력해주세요.'); nameEl.focus(); return; }
   const entry = { id: bdNewId(), m, d, name, memo, lunar };
   const list = allBirthdays();
   if(list.some(b=>bdSame(b, entry))){ alert('이미 등록된 생일이에요.'); return; }
   list.push(entry);
   if(await saveBirthdays(list)){
-    nameEl.value = ''; memoEl.value = '';
+    nameEl.value = ''; memoEl.value = ''; bdSetDate(0, 0);
     let msg = `${lunar?'음력 ':''}${m}월 ${d}일 ${name} 생일을 추가했어요 ✓`;
     if(lunar){ const s = bdSolarDatesInYear(entry, bdYear)[0]; if(s) msg += ` (${bdYear}년은 양력 ${s[0]}월 ${s[1]}일)`; }
     showToast(msg);
