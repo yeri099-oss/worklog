@@ -446,6 +446,28 @@
   .cl-pill.dragging{ opacity:.3; }
   .cl-pill.todo{ background:#FDECEA; color:#B0281A; }
   .cl-pill.todo.done{ background:var(--rule); color:#4B5563; text-decoration:line-through; }
+  .cl-pill.bday{ background:#FFF1C2; color:#8A5A00; cursor:pointer; }
+  /* ===== 생일 ===== */
+  .bd-grid{ display:grid; grid-template-columns:repeat(3,1fr); border-top:1px solid var(--rule-strong); border-left:1px solid var(--rule-strong); border-radius:10px; overflow:hidden; background:#fff; }
+  .bd-month{ border-right:1px solid var(--rule-strong); border-bottom:1px solid var(--rule-strong); min-height:120px; display:flex; flex-direction:column; }
+  .bd-month-head{ text-align:center; font-weight:800; font-size:14px; padding:7px 0; color:var(--ink); }
+  .bd-month.now .bd-month-head{ box-shadow:inset 0 -3px 0 var(--seal); }
+  .bd-row{ display:flex; align-items:flex-start; gap:6px; padding:6px 10px; border-top:1px solid var(--rule); font-size:14px; line-height:1.4; }
+  .bd-row .bd-date{ flex:none; color:var(--ink-soft); font-variant-numeric:tabular-nums; }
+  .bd-row .bd-name{ flex:1; min-width:0; color:var(--ink); font-weight:600; word-break:break-word; }
+  .bd-row .bd-memo{ display:block; font-size:11.5px; font-weight:400; color:var(--ink-soft); }
+  .bd-row .bd-acts{ flex:none; display:flex; gap:2px; }
+  .bd-row .bd-acts button{ width:24px; height:24px; border:none; background:none; cursor:pointer; color:var(--ink-soft); border-radius:6px; font-size:12px; font-family:inherit; }
+  .bd-row .bd-acts button:hover{ background:var(--rule); color:var(--ink); }
+  .bd-row.today{ background:#FFF8DC; }
+  .bd-empty{ padding:10px; font-size:12px; color:#B7BDC4; text-align:center; }
+  .bd-add-row{ display:grid; grid-template-columns:90px 90px 1fr 1fr; gap:8px; }
+  .bd-add-row select, .bd-add-row input{ width:100%; padding:9px 10px; font-size:14px; border:1px solid var(--rule-strong); border-radius:8px; font-family:inherit; background:#fff; box-sizing:border-box; }
+  .bd-bulk{ margin-top:10px; }
+  .bd-bulk summary{ font-size:12.5px; color:var(--seal); cursor:pointer; font-weight:600; }
+  .bd-bulk textarea{ width:100%; min-height:110px; margin-top:8px; padding:9px 10px; font-size:13.5px; border:1px solid var(--rule-strong); border-radius:8px; font-family:inherit; box-sizing:border-box; resize:vertical; }
+  @media (max-width: 760px){ .bd-grid{ grid-template-columns:repeat(2,1fr); } }
+  @media (max-width: 480px){ .bd-grid{ grid-template-columns:1fr; } .bd-add-row{ grid-template-columns:1fr 1fr; } }
   /* ===== 할일(To-do) ===== */
   .todo-row{ display:flex; align-items:center; gap:10px; padding:10px 12px; background:#fff; border:1px solid var(--rule); border-radius:10px; margin-bottom:7px; }
   .todo-check{ width:22px; height:22px; border-radius:50%; border:1.5px solid var(--rule-strong); flex-shrink:0; cursor:pointer; background:#fff; }
@@ -758,7 +780,7 @@
       <h1>업무일지</h1>
     </div>
     <div class="user-bar">
-      <span style="font-size:11px;color:#999">v026</span>
+      <span style="font-size:11px;color:#999">v027</span>
       <span id="userIdLabel"></span>
       <span class="role-tag" id="userRoleLabel"></span>
       <span class="sync-dot off" id="syncDot"><i></i><span id="syncText">연결중</span></span>
@@ -886,6 +908,7 @@
     <button class="cl-subnav-btn" data-view="daily">일별루틴</button>
     <button class="cl-subnav-btn" data-view="monthly">월별루틴</button>
     <button class="cl-subnav-btn" data-view="todo">할일</button>
+    <button class="cl-subnav-btn" data-view="birthday">생일</button>
     <!-- 반복설정 탭 제거: 이제 '일별'에 넣으면 매달 그 날짜에, '월별'에 넣으면 매달 자동 반복됨.
          기본 세무 항목 시딩도 꺼짐. 다시 보이게 하려면 아래 줄의 주석을 해제하세요:
     <button class="cl-subnav-btn" data-view="templates">반복설정</button> -->
@@ -956,6 +979,24 @@
     </div>
     <p style="font-size:11.5px; color:var(--ink-soft); margin:12px 0 8px;">완료하면 목록에서 사라져요. 마감이 있는 할일은 달력의 마감일에 표시되고, 완료하면 그걸로 끝(다음 달로 넘어가지 않아요).</p>
     <div id="todoList"></div>
+  </div>
+  <div id="clView-birthday" class="cl-view" style="display:none;">
+    <div class="add-card">
+      <div class="bd-add-row">
+        <select id="bdMonthInput" aria-label="월"></select>
+        <select id="bdDayInput" aria-label="일"></select>
+        <input type="text" id="bdNameInput" placeholder="이름" maxlength="30">
+        <input type="text" id="bdMemoInput" placeholder="메모 (선택, 예: 음력 3월 14일)" maxlength="40">
+      </div>
+      <button class="add-btn" id="bdAddBtn" style="margin-top:10px;">+ 생일 추가</button>
+      <details class="bd-bulk">
+        <summary>엑셀에서 여러 명 한 번에 붙여넣기</summary>
+        <textarea id="bdBulkInput" placeholder="한 줄에 한 명씩&#10;03월 14일 홍길동&#10;04월 30일 김아무개&#10;(음력 3월 14일)  ← 괄호 줄은 바로 위 사람 메모로 들어가요"></textarea>
+        <button class="add-btn" id="bdBulkBtn" style="margin-top:8px;">붙여넣은 목록 추가</button>
+      </details>
+    </div>
+    <p style="font-size:11.5px; color:var(--ink-soft); margin:12px 0 8px;">등록한 생일은 매년 달력에 🎂로 표시돼요. 음력 생일은 해마다 날짜가 바뀌니 메모에 적어 두고 날짜를 고쳐 주세요.</p>
+    <div class="bd-grid" id="bdGrid"></div>
   </div>
 </div>
 <div id="tabDashboard" style="display:none;">
@@ -2915,7 +2956,7 @@ document.getElementById('checklistSubnav').addEventListener('click', (e)=>{
   if(!btn) return;
   const view = btn.dataset.view;
   [...document.querySelectorAll('.cl-subnav-btn')].forEach(b=>b.classList.toggle('active', b===btn));
-  ['calendar','daily','monthly','templates','todo'].forEach(v=>{
+  ['calendar','daily','monthly','templates','todo','birthday'].forEach(v=>{
     document.getElementById('clView-'+v).style.display = (v===view) ? '' : 'none';
   });
   if(view==='calendar') renderChecklistCalendar();
@@ -2923,6 +2964,7 @@ document.getElementById('checklistSubnav').addEventListener('click', (e)=>{
   if(view==='monthly') renderMonthlyChecklistView();
   if(view==='templates') renderTemplateList();
   if(view==='todo') renderTodoList();
+  if(view==='birthday') renderBirthdays();
 });
 /* ---- Sync ---- */
 function startDailyChecklistSync(){
@@ -3125,6 +3167,167 @@ async function toggleDailyItemDone(id){
   try{ await DAILY_CL.doc(id).update({ done:newDone, completedAt: newDone ? todayStr() : '' }); }
   catch(e){ alert('업데이트 실패: ' + e.message); }
 }
+/* ---- 생일 (설정 문서의 birthdays 배열에 저장) ---- */
+const BD_MONTH_COLORS = ['#FCE4D6','#F8CBCB','#D9EFD3','#EBD3EF','#FFA6C9','#FFD27F','#CDEBF7','#D3D1F7','#FFFF99','#D6EFC8','#C5E3F3','#DCE6F2'];
+function allBirthdays(){
+  return (userPrefs && Array.isArray(userPrefs.birthdays)) ? userPrefs.birthdays.filter(b=>b && b.m && b.d && b.name) : [];
+}
+function bdDaysIn(m){ return [31,29,31,30,31,30,31,31,30,31,30,31][m-1] || 31; }
+function birthdaysByDayForMonth(yyyy, mm){
+  const out = {};
+  const last = new Date(yyyy, mm, 0).getDate();
+  allBirthdays().forEach(b=>{
+    if(Number(b.m) !== mm) return;
+    let d = Number(b.d);
+    if(d > last) d = last; // 2월 29일 생일은 평년엔 28일에 표시
+    (out[d] = out[d]||[]).push(b);
+  });
+  Object.values(out).forEach(list=>list.sort((a,b)=>(a.name||'').localeCompare(b.name||'', 'ko')));
+  return out;
+}
+function bdSortKey(b){ return Number(b.m)*100 + Number(b.d); }
+function bdPad(n){ return String(n).padStart(2,'0'); }
+function bdNewId(){ return 'bd' + Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+async function saveBirthdays(list){
+  if(!currentUser) return false;
+  const clean = list.slice().sort((a,b)=>bdSortKey(a)-bdSortKey(b));
+  try{
+    await RECURRING.doc(currentUser.uid).set({ birthdays: clean }, {merge:true});
+    userPrefs = Object.assign({}, userPrefs || {}, { birthdays: clean });
+    renderBirthdays();
+    renderChecklistCalendar();
+    return true;
+  }catch(err){ alert('생일 저장 실패: ' + err.message); return false; }
+}
+function initBirthdayInputs(){
+  const mSel = document.getElementById('bdMonthInput');
+  const dSel = document.getElementById('bdDayInput');
+  if(!mSel || mSel.options.length) return;
+  mSel.innerHTML = Array.from({length:12}, (_,i)=>`<option value="${i+1}">${i+1}월</option>`).join('');
+  const fillDays = ()=>{
+    const keep = Number(dSel.value) || 1;
+    const max = bdDaysIn(Number(mSel.value));
+    dSel.innerHTML = Array.from({length:max}, (_,i)=>`<option value="${i+1}">${i+1}일</option>`).join('');
+    dSel.value = String(Math.min(keep, max));
+  };
+  mSel.onchange = fillDays;
+  mSel.value = String(new Date().getMonth()+1);
+  fillDays();
+}
+function renderBirthdays(){
+  const grid = document.getElementById('bdGrid');
+  if(!grid || !currentUser) return;
+  initBirthdayInputs();
+  const list = allBirthdays().slice().sort((a,b)=>bdSortKey(a)-bdSortKey(b));
+  const now = new Date();
+  const curM = now.getMonth()+1, curD = now.getDate();
+  let html = '';
+  for(let m=1; m<=12; m++){
+    const rows = list.filter(b=>Number(b.m)===m).map(b=>{
+      const isToday = (m===curM && Number(b.d)===curD);
+      return `<div class="bd-row ${isToday?'today':''}" data-id="${escapeAttr(b.id)}">
+        <span class="bd-date">${bdPad(m)}월 ${bdPad(b.d)}일</span>
+        <span class="bd-name">${escapeHtml(b.name)}${b.memo ? `<span class="bd-memo">(${escapeHtml(b.memo)})</span>` : ''}</span>
+        <span class="bd-acts"><button data-act="edit" title="수정">✎</button><button data-act="del" title="삭제">✕</button></span>
+      </div>`;
+    }).join('');
+    html += `<div class="bd-month ${m===curM?'now':''}">
+      <div class="bd-month-head" style="background:${BD_MONTH_COLORS[m-1]};">${m}월</div>
+      ${rows || '<div class="bd-empty">없음</div>'}
+    </div>`;
+  }
+  grid.innerHTML = html;
+}
+document.getElementById('bdAddBtn').onclick = async ()=>{
+  const m = Number(document.getElementById('bdMonthInput').value);
+  const d = Number(document.getElementById('bdDayInput').value);
+  const nameEl = document.getElementById('bdNameInput');
+  const memoEl = document.getElementById('bdMemoInput');
+  const name = nameEl.value.trim();
+  const memo = memoEl.value.trim();
+  if(!name){ alert('이름을 입력해주세요.'); nameEl.focus(); return; }
+  const list = allBirthdays();
+  if(list.some(b=>Number(b.m)===m && Number(b.d)===d && b.name===name)){ alert('이미 등록된 생일이에요.'); return; }
+  list.push({ id: bdNewId(), m, d, name, memo });
+  if(await saveBirthdays(list)){
+    nameEl.value = ''; memoEl.value = '';
+    showToast(`${m}월 ${d}일 ${name} 생일을 추가했어요 ✓`);
+    logAction('생일 추가', `${m}/${d} ${name}`);
+  }
+};
+document.getElementById('bdNameInput').addEventListener('keydown', e=>{ if(e.key==='Enter'){ e.preventDefault(); document.getElementById('bdAddBtn').click(); } });
+document.getElementById('bdMemoInput').addEventListener('keydown', e=>{ if(e.key==='Enter'){ e.preventDefault(); document.getElementById('bdAddBtn').click(); } });
+function parseBirthdayLines(text){
+  const out = []; const bad = [];
+  text.split(/\r?\n/).forEach(raw=>{
+    raw.split('\t').forEach(cellRaw=>{
+      const line = cellRaw.trim();
+      if(!line || /^\d{1,2}\s*월$/.test(line)) return; // 월 머리글 칸은 건너뜀
+      if(/^[(（]/.test(line)){
+        const memo = line.replace(/^[(（]\s*/, '').replace(/\s*[)）]$/, '').trim();
+        if(out.length && memo) out[out.length-1].memo = memo; else bad.push(line);
+        return;
+      }
+      const mt = line.match(/^(\d{1,2})\s*(?:월|[./-])\s*(\d{1,2})\s*일?\s+(.+)$/);
+      if(!mt){ bad.push(line); return; }
+      const m = Number(mt[1]), d = Number(mt[2]);
+      let rest = mt[3].trim(); let memo = '';
+      const pm = rest.match(/^(.*?)\s*[(（]([^)）]*)[)）]\s*$/);
+      if(pm){ rest = pm[1].trim(); memo = pm[2].trim(); }
+      // 엑셀에서 칸 맞춤용으로 띄운 이름(예: '이   샘')은 붙여서 저장
+      const parts = rest.split(/\s+/);
+      const name = (parts.length > 1 && parts.every(p=>p.length===1)) ? parts.join('') : rest.replace(/\s+/g,' ');
+      if(m<1 || m>12 || d<1 || d>bdDaysIn(m) || !name){ bad.push(line); return; }
+      out.push({ m, d, name, memo });
+    });
+  });
+  return { out, bad };
+}
+document.getElementById('bdBulkBtn').onclick = async ()=>{
+  const ta = document.getElementById('bdBulkInput');
+  const { out, bad } = parseBirthdayLines(ta.value || '');
+  if(!out.length){ alert('추가할 생일을 찾지 못했어요. "03월 14일 홍길동"처럼 한 줄에 한 명씩 붙여넣어 주세요.'); return; }
+  const list = allBirthdays();
+  let added = 0, skipped = 0;
+  out.forEach(b=>{
+    if(list.some(x=>Number(x.m)===b.m && Number(x.d)===b.d && x.name===b.name)){ skipped++; return; }
+    list.push({ id: bdNewId(), m:b.m, d:b.d, name:b.name, memo:b.memo||'' });
+    added++;
+  });
+  if(!added){ alert('모두 이미 등록된 생일이에요.'); return; }
+  if(await saveBirthdays(list)){
+    ta.value = '';
+    let msg = `${added}명 생일을 추가했어요 ✓`;
+    if(skipped) msg += ` (이미 있는 ${skipped}명 제외)`;
+    showToast(msg);
+    if(bad.length) alert('아래 줄은 읽지 못해서 빼고 추가했어요.\n\n' + bad.join('\n'));
+    logAction('생일 여러 명 추가', `${added}명`);
+  }
+};
+document.getElementById('bdGrid').addEventListener('click', async (e)=>{
+  const btn = e.target.closest('button[data-act]');
+  if(!btn) return;
+  const row = btn.closest('.bd-row');
+  const id = row && row.dataset.id;
+  const list = allBirthdays();
+  const b = list.find(x=>x.id===id);
+  if(!b) return;
+  if(btn.dataset.act==='del'){
+    if(!await customConfirm(`${b.m}월 ${b.d}일 ${b.name} 생일을 삭제할까요?`)) return;
+    if(await saveBirthdays(list.filter(x=>x.id!==id))){ showToast('삭제했어요'); logAction('생일 삭제', `${b.m}/${b.d} ${b.name}`); }
+    return;
+  }
+  if(btn.dataset.act==='edit'){
+    const nv = prompt('생일 수정 (월 일 이름 메모)\n예: 4/30 오신일 음력 3월 14일', `${b.m}/${b.d} ${b.name}${b.memo?' '+b.memo:''}`);
+    if(nv===null) return;
+    const mt = nv.trim().match(/^(\d{1,2})\s*(?:월|[./-])\s*(\d{1,2})\s*일?\s+(\S+)\s*(.*)$/);
+    if(!mt){ alert('"4/30 이름" 처럼 적어 주세요.'); return; }
+    const m = Number(mt[1]), d = Number(mt[2]);
+    if(m<1 || m>12 || d<1 || d>bdDaysIn(m)){ alert('날짜를 확인해 주세요.'); return; }
+    b.m = m; b.d = d; b.name = mt[3]; b.memo = mt[4].replace(/^[(（]|[)）]$/g,'').trim();
+    if(await saveBirthdays(list)){ showToast('수정했어요 ✓'); logAction('생일 수정', `${m}/${d} ${b.name}`); }
+  }
+});
 /* ---- Calendar view ---- */
 function renderChecklistCalendar(){
   const grid = document.getElementById('clCalendarGrid');
@@ -3146,6 +3349,7 @@ function renderChecklistCalendar(){
     const d = parseInt(cd.slice(8,10),10);
     (todosByDay[d] = todosByDay[d]||[]).push(t);
   });
+  const bdaysByDay = birthdaysByDayForMonth(yyyy, mm);
   let html = WEEKDAYS.map(w=>`<div class="cl-cal-dow">${w}</div>`).join('');
   for(let i=0;i<firstDow;i++) html += `<div class="cl-cal-cell empty"></div>`;
   for(let d=1; d<=daysInMonth; d++){
@@ -3154,13 +3358,15 @@ function renderChecklistCalendar(){
     const items = (itemsByDay[d]||[]).slice().sort((a,b)=>(a.seq||0)-(b.seq||0));
     const pills = items.map(it=>`<span class="cl-pill ${it.done?'done':''}" draggable="true" data-id="${it.id}" title="${escapeAttr(it.text)}">${escapeHtml(it.text)}</span>`).join('');
     const todoPills = (todosByDay[d]||[]).map(t=>`<span class="cl-pill todo ${t.done?'done':''}" draggable="true" data-id="${t.id}" data-type="todo" title="${escapeAttr('할일: '+t.text + (t.deadline ? (' (마감 '+t.deadline+')') : '') + (t.done ? ' — 완료' : ''))}">${escapeHtml(t.text)}</span>`).join('');
-    html += `<div class="cl-cal-cell ${isToday?'today':''}" data-date="${dateStr}" title="눌러서 이 날짜에 할일 추가"><span class="cl-cal-daynum">${d}</span><span class="cl-cal-add">+</span>${pills}${todoPills}</div>`;
+    const bdayPills = (bdaysByDay[d]||[]).map(b=>`<span class="cl-pill bday" data-type="bday" title="${escapeAttr('생일: '+b.name + (b.memo ? (' ('+b.memo+')') : ''))}">🎂 ${escapeHtml(b.name)}</span>`).join('');
+    html += `<div class="cl-cal-cell ${isToday?'today':''}" data-date="${dateStr}" title="눌러서 이 날짜에 할일 추가"><span class="cl-cal-daynum">${d}</span><span class="cl-cal-add">+</span>${bdayPills}${pills}${todoPills}</div>`;
   }
   grid.innerHTML = html;
 }
 document.getElementById('clCalendarGrid').addEventListener('click', async (e)=>{
   const pill = e.target.closest('.cl-pill');
   if(!pill){ const cell = e.target.closest('.cl-cal-cell[data-date]'); if(cell) openClQuickAdd(cell); return; }
+  if(pill.dataset.type==='bday'){ const b = document.querySelector('.cl-subnav-btn[data-view="birthday"]'); if(b) b.click(); return; }
   if(pill.dataset.type==='todo'){
     const id = pill.dataset.id;
     const t = allTodos.find(x=>x.id===id);
@@ -3233,9 +3439,10 @@ function clBuildWeeks(){
     const d = parseInt(it.date.slice(8,10),10);
     (itemsByDay[d] = itemsByDay[d]||[]).push(it);
   });
+  const bdaysByDay = birthdaysByDayForMonth(yyyy, mm);
   const weeks = []; let week = new Array(7).fill(null); let dow = firstDow;
   for(let d=1; d<=daysInMonth; d++){
-    week[dow] = { d, items: (itemsByDay[d]||[]).slice().sort((a,b)=>(a.seq||0)-(b.seq||0)) };
+    week[dow] = { d, bdays: bdaysByDay[d]||[], items: (itemsByDay[d]||[]).slice().sort((a,b)=>(a.seq||0)-(b.seq||0)) };
     dow++;
     if(dow===7){ weeks.push(week); week = new Array(7).fill(null); dow = 0; }
   }
@@ -3258,7 +3465,7 @@ document.getElementById('clExcelBtn').onclick = ()=>{
     weeks.forEach(wk=>{
       aoa.push(wk.map(cell=>{
         if(!cell) return '';
-        const lines = cell.items.map(it=> (it.done?'✓ ':'') + it.text);
+        const lines = (cell.bdays||[]).map(b=>'🎂 ' + b.name).concat(cell.items.map(it=> (it.done?'✓ ':'') + it.text));
         return String(cell.d) + (lines.length ? '\n' + lines.join('\n') : '');
       }));
     });
@@ -3312,7 +3519,7 @@ function clBuildCaptureHTML(){
     cal += '<tr>' + wk.map(cell=>{
       if(!cell) return '<td style="border:1px solid #E5E7EB; background:#FAF9F6; height:78px; vertical-align:top;"></td>';
       const isToday = `${clCurrentMonth}-${String(cell.d).padStart(2,'0')}` === todayS;
-      const items = cell.items.map(it=>`<div style="font-size:11px; line-height:1.4; ${it.done?'color:#9AA3AD; text-decoration:line-through;':'color:#1F2328;'}">${it.done?'✓ ':'• '}${escapeHtml(it.text)}</div>`).join('');
+      const items = (cell.bdays||[]).map(b=>`<div style="font-size:11px; line-height:1.4; color:#8A5A00; font-weight:700;">🎂 ${escapeHtml(b.name)}</div>`).join('') + cell.items.map(it=>`<div style="font-size:11px; line-height:1.4; ${it.done?'color:#9AA3AD; text-decoration:line-through;':'color:#1F2328;'}">${it.done?'✓ ':'• '}${escapeHtml(it.text)}</div>`).join('');
       return `<td style="border:1px solid #E5E7EB; height:78px; vertical-align:top; padding:4px 5px; ${isToday?'box-shadow:inset 0 0 0 2px #2563EB;':''}">
         <div style="font-size:12px; font-weight:800; margin-bottom:2px;">${cell.d}</div>${items}</td>`;
     }).join('') + '</tr>';
@@ -3975,6 +4182,8 @@ function startPrefsSync(){
     applyViewMode(mode);
     if(INITIAL_PW_IDS.includes(id) && !userPrefs.pwChangedAt && !pwForced) openForcedPwChange();
     renderXl();
+    renderBirthdays();
+    renderChecklistCalendar();
   }, ()=>{});
 }
 function localStorageHasMode(){
